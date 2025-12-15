@@ -60,34 +60,42 @@ app.post('/api/persona', async (req, res) => {
 });
 
 // Generate post with Anthropic
-async function generateWithAnthropic(imageBase64, mediaType, persona) {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': process.env.ANTHROPIC_API_KEY,
-      'anthropic-version': '2023-06-01'
-    },
-    body: JSON.stringify({
-      model: 'claude-opus-4-5-20251101',
-      max_tokens: 1000,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: mediaType,
-                data: imageBase64
-              }
-            },
-            {
-              type: 'text',
-              text: `You are an Instagram content expert. Generate an engaging Instagram post for this image.
+async function generateWithAnthropic(imageBase64, mediaType, persona, description) {
+  if (!process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY === 'PASTE_YOUR_ANTHROPIC_KEY_HERE') {
+    throw new Error('Anthropic API key is not configured. Please add your API key to the .env file.');
+  }
+  
+  console.log('Generating with Anthropic...');
+  console.log('Media type:', mediaType);
+  console.log('Persona length:', persona.length);
+  console.log('Description:', description);
+  console.log('Image size:', imageBase64.length, 'bytes');
+  console.log('API key starts with:', process.env.ANTHROPIC_API_KEY.substring(0, 10) + '...');
+  
+  const requestBody = {
+    model: 'claude-opus-4-5-20251101',
+    max_tokens: 1000,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: {
+              type: 'base64',
+              media_type: mediaType,
+              data: imageBase64
+            }
+          },
+          {
+            type: 'text',
+            text: `You are an Instagram content expert. Generate an engaging Instagram post for this image.
 
-Persona/Style: ${persona}
+Content Creator Persona: ${persona}
+
+Photo Description/Context: ${description}
+
+Create a post that matches the persona's voice and incorporates the context provided. The post should feel authentic and natural to this creator's brand.
 
 Respond ONLY with valid JSON (no markdown, no backticks) in this exact format:
 {
@@ -95,11 +103,20 @@ Respond ONLY with valid JSON (no markdown, no backticks) in this exact format:
   "hashtags": ["#hashtag1", "#hashtag2", "#hashtag3"],
   "cta": "Your call-to-action here"
 }`
-            }
-          ]
-        }
-      ]
-    })
+          }
+        ]
+      }
+    ]
+  };
+  
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': process.env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify(requestBody)
   });
 
   if (!response.ok) {
@@ -128,7 +145,7 @@ Respond ONLY with valid JSON (no markdown, no backticks) in this exact format:
 }
 
 // Generate post with OpenAI
-async function generateWithOpenAI(imageBase64, mediaType, persona) {
+async function generateWithOpenAI(imageBase64, mediaType, persona, description) {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -151,7 +168,11 @@ async function generateWithOpenAI(imageBase64, mediaType, persona) {
               type: 'text',
               text: `You are an Instagram content expert. Generate an engaging Instagram post for this image.
 
-Persona/Style: ${persona}
+Content Creator Persona: ${persona}
+
+Photo Description/Context: ${description}
+
+Create a post that matches the persona's voice and incorporates the context provided. The post should feel authentic and natural to this creator's brand.
 
 Respond ONLY with valid JSON (no markdown, no backticks) in this exact format:
 {
@@ -168,7 +189,9 @@ Respond ONLY with valid JSON (no markdown, no backticks) in this exact format:
   });
 
   if (!response.ok) {
-    throw new Error(`OpenAI API error: ${response.statusText}`);
+    const errorBody = await response.text();
+    console.error('OpenAI API Error:', errorBody);
+    throw new Error(`OpenAI API error: ${response.statusText} - ${errorBody}`);
   }
 
   const data = await response.json();
@@ -190,7 +213,7 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
       return res.status(400).json({ error: 'No image provided' });
     }
 
-    const { persona, provider } = req.body;
+    const { persona, provider, description } = req.body;
     const imageBase64 = req.file.buffer.toString('base64');
     const mediaType = req.file.mimetype;
 
@@ -200,12 +223,12 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
       if (!process.env.OPENAI_API_KEY) {
         return res.status(400).json({ error: 'OpenAI API key not configured' });
       }
-      result = await generateWithOpenAI(imageBase64, mediaType, persona);
+      result = await generateWithOpenAI(imageBase64, mediaType, persona, description || '');
     } else {
       if (!process.env.ANTHROPIC_API_KEY) {
         return res.status(400).json({ error: 'Anthropic API key not configured' });
       }
-      result = await generateWithAnthropic(imageBase64, mediaType, persona);
+      result = await generateWithAnthropic(imageBase64, mediaType, persona, description || '');
     }
 
     res.json(result);
