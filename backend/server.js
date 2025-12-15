@@ -238,12 +238,128 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
   }
 });
 
+// Instagram upload endpoint
+app.post('/api/instagram/upload', upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No image provided' });
+    }
+
+    const { persona, provider, description, imageUrl } = req.body;
+
+    // Check Instagram credentials
+    if (!process.env.INSTAGRAM_ACCESS_TOKEN || !process.env.INSTAGRAM_ACCOUNT_ID) {
+      return res.status(400).json({
+        error: 'Instagram credentials not configured. Please add INSTAGRAM_ACCESS_TOKEN and INSTAGRAM_ACCOUNT_ID to your .env file.'
+      });
+    }
+
+    // Generate caption
+    const imageBase64 = req.file.buffer.toString('base64');
+    const mediaType = req.file.mimetype;
+
+    let result;
+    if (provider === 'openai') {
+      if (!process.env.OPENAI_API_KEY) {
+        return res.status(400).json({ error: 'OpenAI API key not configured' });
+      }
+      result = await generateWithOpenAI(imageBase64, mediaType, persona, description || '');
+    } else {
+      if (!process.env.ANTHROPIC_API_KEY) {
+        return res.status(400).json({ error: 'Anthropic API key not configured' });
+      }
+      result = await generateWithAnthropic(imageBase64, mediaType, persona, description || '');
+    }
+
+    // Combine caption components
+    const fullCaption = `${result.caption}\n\n${result.cta}\n\n${result.hashtags.join(' ')}`;
+
+    // Upload to Instagram
+    // Note: imageUrl must be a publicly accessible URL
+    if (!imageUrl) {
+      return res.status(400).json({
+        error: 'imageUrl is required. The image must be publicly accessible for Instagram Graph API.'
+      });
+    }
+
+    // Step 1: Create media container
+    const containerResponse = await fetch(
+      `https://graph.facebook.com/v18.0/${process.env.INSTAGRAM_ACCOUNT_ID}/media`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          image_url: imageUrl,
+          caption: fullCaption,
+          access_token: process.env.INSTAGRAM_ACCESS_TOKEN
+        })
+      }
+    );
+
+    if (!containerResponse.ok) {
+      const error = await containerResponse.text();
+      return res.status(500).json({ error: `Failed to create media container: ${error}` });
+    }
+
+    const containerData = await containerResponse.json();
+    const creationId = containerData.id;
+
+    // Step 2: Wait for processing
+    await new Promise(resolve => setTimeout(resolve, 5000));
+
+    // Step 3: Publish media
+    const publishResponse = await fetch(
+      `https://graph.facebook.com/v18.0/${process.env.INSTAGRAM_ACCOUNT_ID}/media_publish`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          creation_id: creationId,
+          access_token: process.env.INSTAGRAM_ACCESS_TOKEN
+        })
+      }
+    );
+
+    if (!publishResponse.ok) {
+      const error = await publishResponse.text();
+      return res.status(500).json({ error: `Failed to publish media: ${error}` });
+    }
+
+    const publishData = await publishResponse.json();
+
+    res.json({
+      success: true,
+      postId: publishData.id,
+      caption: fullCaption,
+      generatedContent: result
+    });
+
+  } catch (error) {
+    console.error('Error uploading to Instagram:', error);
+    res.status(500).json({ error: error.message || 'Failed to upload to Instagram' });
+  }
+});
+
+// Check Instagram configuration
+app.get('/api/instagram/status', (req, res) => {
+  res.json({
+    configured: !!(process.env.INSTAGRAM_ACCESS_TOKEN && process.env.INSTAGRAM_ACCOUNT_ID),
+    hasAccessToken: !!process.env.INSTAGRAM_ACCESS_TOKEN,
+    hasAccountId: !!process.env.INSTAGRAM_ACCOUNT_ID
+  });
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ 
+  res.json({
     status: 'ok',
     hasAnthropicKey: !!process.env.ANTHROPIC_API_KEY,
-    hasOpenAIKey: !!process.env.OPENAI_API_KEY
+    hasOpenAIKey: !!process.env.OPENAI_API_KEY,
+    hasInstagramConfig: !!(process.env.INSTAGRAM_ACCESS_TOKEN && process.env.INSTAGRAM_ACCOUNT_ID)
   });
 });
 

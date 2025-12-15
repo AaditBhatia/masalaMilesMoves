@@ -10,6 +10,9 @@ A full-stack web application that uses AI to automatically generate Instagram ca
 - 📋 One-click copy to clipboard
 - 💾 Automatic persona saving
 - 🎯 Personalized captions, hashtags, and CTAs
+- 🚀 **NEW:** Automated Instagram uploads via GitHub Actions
+- 📅 **NEW:** Scheduled posting support
+- 🔗 **NEW:** Direct Instagram API integration
 
 ## Tech Stack
 
@@ -161,6 +164,8 @@ instagram-generator/
 - `GET /api/persona` - Get saved persona
 - `POST /api/persona` - Save persona
 - `POST /api/generate` - Generate Instagram post
+- `POST /api/instagram/upload` - Upload post directly to Instagram
+- `GET /api/instagram/status` - Check Instagram API configuration
 
 ## Troubleshooting
 
@@ -208,14 +213,28 @@ npm run build
 # You can serve them with any static file server
 ```
 
+## Instagram Automation
+
+This project now includes automated Instagram upload capabilities! See the [Instagram Setup Guide](INSTAGRAM_SETUP.md) for detailed instructions on:
+
+- Setting up Instagram Graph API credentials
+- Configuring automated uploads via GitHub Actions
+- Using the API to post directly to Instagram
+- Scheduling posts for specific times
+
+Quick start:
+1. Follow the setup guide in `INSTAGRAM_SETUP.md`
+2. Add Instagram credentials to `.env` or GitHub Secrets
+3. Use GitHub Actions or API endpoints to automate your posts
+
 ## Future Enhancements
 
 - [ ] Save post history
 - [ ] Multiple persona profiles
-- [ ] Instagram API integration for direct posting
+- [x] Instagram API integration for direct posting
 - [ ] Analytics on post performance
 - [ ] Template library
-- [ ] Scheduling functionality
+- [x] Scheduling functionality
 - [ ] Image editing/filters
 
 ## License
