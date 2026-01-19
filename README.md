@@ -10,6 +10,7 @@ A full-stack web application that uses AI to automatically generate Instagram ca
 - 📋 One-click copy to clipboard
 - 💾 Automatic persona saving
 - 🎯 Personalized captions, hashtags, and CTAs
+- 📱 **Instagram Graph API integration** - Publish directly to Instagram!
 
 ## Tech Stack
 
@@ -30,6 +31,10 @@ A full-stack web application that uses AI to automatically generate Instagram ca
 - An API key from either:
   - Anthropic (https://console.anthropic.com)
   - OpenAI (https://platform.openai.com)
+- **Optional:** For Instagram publishing, you'll need:
+  - A Facebook Developer account
+  - An Instagram Business Account
+  - See [INSTAGRAM_SETUP.md](INSTAGRAM_SETUP.md) for detailed setup instructions
 
 ## Installation
 
@@ -65,6 +70,14 @@ OPENAI_API_KEY=sk-xxxxxxxxxxxxx
 
 # Optional: Change port
 PORT=3001
+
+# Optional: Instagram Graph API (for direct publishing)
+# See INSTAGRAM_SETUP.md for detailed instructions
+INSTAGRAM_APP_ID=your_app_id_here
+INSTAGRAM_APP_SECRET=your_app_secret_here
+INSTAGRAM_REDIRECT_URI=http://localhost:3001/api/instagram/callback
+INSTAGRAM_USER_ID=your_instagram_user_id_here
+INSTAGRAM_ACCESS_TOKEN=your_access_token_here
 ```
 
 ### 4. Set up the Frontend
@@ -120,10 +133,10 @@ start.bat
    - Click "Generate Post"
    - Wait for AI to analyze your image and create content
 
-5. **Copy and use**:
+5. **Copy or publish**:
    - Review the generated caption, hashtags, and CTA
    - Click "Copy All" to copy everything to clipboard
-   - Paste into Instagram!
+   - **Or** click "Publish" to post directly to Instagram (requires Instagram setup)
 
 ## Settings
 
@@ -136,6 +149,7 @@ Click the settings icon (⚙️) to:
 instagram-generator/
 ├── backend/
 │   ├── server.js          # Express server
+│   ├── instagramService.js # Instagram Graph API service
 │   ├── package.json       # Backend dependencies
 │   ├── .env.example       # Environment variables template
 │   └── data/              # Storage for persona (auto-created)
@@ -150,7 +164,8 @@ instagram-generator/
 │   ├── vite.config.js     # Vite configuration
 │   ├── tailwind.config.js # Tailwind configuration
 │   └── postcss.config.js  # PostCSS configuration
-└── README.md
+├── README.md              # Main documentation
+└── INSTAGRAM_SETUP.md     # Instagram API setup guide
 ```
 
 ## API Endpoints
@@ -161,6 +176,10 @@ instagram-generator/
 - `GET /api/persona` - Get saved persona
 - `POST /api/persona` - Save persona
 - `POST /api/generate` - Generate Instagram post
+- `GET /api/instagram/account` - Get Instagram account info
+- `GET /api/instagram/auth-url` - Get OAuth authorization URL
+- `GET /api/instagram/callback` - OAuth callback handler
+- `POST /api/instagram/publish` - Publish post to Instagram
 
 ## Troubleshooting
 
@@ -212,11 +231,13 @@ npm run build
 
 - [ ] Save post history
 - [ ] Multiple persona profiles
-- [ ] Instagram API integration for direct posting
+- [x] Instagram API integration for direct posting ✅
 - [ ] Analytics on post performance
 - [ ] Template library
 - [ ] Scheduling functionality
 - [ ] Image editing/filters
+- [ ] Support for Instagram Stories and Reels
+- [ ] Automatic token refresh
 
 ## License
 

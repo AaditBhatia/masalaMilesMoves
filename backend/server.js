@@ -4,6 +4,7 @@ const multer = require('multer');
 const fs = require('fs').promises;
 const path = require('path');
 require('dotenv').config();
+const InstagramService = require('./instagramService');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -15,6 +16,9 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // File upload configuration
 const upload = multer({ storage: multer.memoryStorage() });
+
+// Instagram service
+const instagramService = new InstagramService();
 
 // Data file paths
 const DATA_DIR = path.join(__dirname, 'data');
@@ -238,12 +242,173 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
   }
 });
 
+// Instagram API Endpoints
+
+// Get Instagram account info
+app.get('/api/instagram/account', async (req, res) => {
+  try {
+    const accountInfo = await instagramService.getAccountInfo();
+    res.json(accountInfo);
+  } catch (error) {
+    console.error('Error getting Instagram account info:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get Instagram OAuth authorization URL
+app.get('/api/instagram/auth-url', (req, res) => {
+  try {
+    const authUrl = instagramService.getAuthorizationUrl();
+    res.json({ authUrl });
+  } catch (error) {
+    console.error('Error getting auth URL:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Instagram OAuth callback
+app.get('/api/instagram/callback', async (req, res) => {
+  try {
+    const { code } = req.query;
+
+    if (!code) {
+      return res.status(400).send('Authorization code not provided');
+    }
+
+    // Exchange code for token
+    const tokenData = await instagramService.exchangeCodeForToken(code);
+
+    // Get long-lived token
+    const longLivedToken = await instagramService.getLongLivedToken(tokenData.access_token);
+
+    // Get Instagram account ID
+    const { instagramAccountId, pageAccessToken } = await instagramService.getInstagramAccountId(longLivedToken.access_token);
+
+    // Return the credentials that need to be added to .env
+    res.send(`
+      <html>
+        <head>
+          <title>Instagram Connected</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              max-width: 800px;
+              margin: 50px auto;
+              padding: 20px;
+              background-color: #f5f5f5;
+            }
+            .container {
+              background: white;
+              padding: 30px;
+              border-radius: 8px;
+              box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            h1 { color: #4CAF50; }
+            pre {
+              background: #f4f4f4;
+              padding: 15px;
+              border-radius: 4px;
+              overflow-x: auto;
+            }
+            .warning {
+              background: #fff3cd;
+              padding: 15px;
+              border-radius: 4px;
+              margin: 20px 0;
+              border-left: 4px solid #ffc107;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>✓ Instagram Connected Successfully!</h1>
+            <p>Add these credentials to your <code>.env</code> file:</p>
+            <pre>INSTAGRAM_USER_ID=${instagramAccountId}
+INSTAGRAM_ACCESS_TOKEN=${pageAccessToken}</pre>
+            <div class="warning">
+              <strong>Important:</strong> This access token will expire in about 60 days. You'll need to refresh it before it expires.
+            </div>
+            <p>After updating your .env file, restart the server and close this window.</p>
+          </div>
+        </body>
+      </html>
+    `);
+  } catch (error) {
+    console.error('Error in OAuth callback:', error);
+    res.status(500).send(`
+      <html>
+        <head>
+          <title>Instagram Connection Error</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              max-width: 800px;
+              margin: 50px auto;
+              padding: 20px;
+              background-color: #f5f5f5;
+            }
+            .container {
+              background: white;
+              padding: 30px;
+              border-radius: 8px;
+              box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            h1 { color: #f44336; }
+            .error {
+              background: #ffebee;
+              padding: 15px;
+              border-radius: 4px;
+              margin: 20px 0;
+              border-left: 4px solid #f44336;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>✗ Connection Failed</h1>
+            <div class="error">
+              <strong>Error:</strong> ${error.message}
+            </div>
+            <p>Please try again or check your Instagram Business Account setup.</p>
+          </div>
+        </body>
+      </html>
+    `);
+  }
+});
+
+// Post to Instagram
+app.post('/api/instagram/publish', async (req, res) => {
+  try {
+    const { imageUrl, caption } = req.body;
+
+    if (!imageUrl || !caption) {
+      return res.status(400).json({ error: 'Image URL and caption are required' });
+    }
+
+    const result = await instagramService.postToInstagram(imageUrl, caption);
+
+    if (result.success) {
+      res.json(result);
+    } else {
+      res.status(500).json(result);
+    }
+  } catch (error) {
+    console.error('Error publishing to Instagram:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ 
+  res.json({
     status: 'ok',
     hasAnthropicKey: !!process.env.ANTHROPIC_API_KEY,
-    hasOpenAIKey: !!process.env.OPENAI_API_KEY
+    hasOpenAIKey: !!process.env.OPENAI_API_KEY,
+    hasInstagramConfig: !!(process.env.INSTAGRAM_ACCESS_TOKEN && process.env.INSTAGRAM_USER_ID)
   });
 });
 

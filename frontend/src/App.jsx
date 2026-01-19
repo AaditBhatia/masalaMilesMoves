@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Sparkles, Copy, Check, Save, User, Image as ImageIcon, Settings, X } from 'lucide-react';
+import { Upload, Sparkles, Copy, Check, Save, User, Image as ImageIcon, Settings, X, Instagram, ExternalLink } from 'lucide-react';
 
 const API_BASE = 'http://localhost:3001/api';
 
@@ -16,10 +16,13 @@ function App() {
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [instagramAccount, setInstagramAccount] = useState(null);
+  const [publishing, setPublishing] = useState(false);
 
-  // Load persona on mount
+  // Load persona and Instagram account on mount
   useEffect(() => {
     loadPersona();
+    loadInstagramAccount();
   }, []);
 
   const loadPersona = async () => {
@@ -50,6 +53,74 @@ function App() {
       alert('Failed to save profile');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const loadInstagramAccount = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/instagram/account`);
+      const data = await response.json();
+      if (data.connected) {
+        setInstagramAccount(data);
+      }
+    } catch (error) {
+      console.error('Error loading Instagram account:', error);
+    }
+  };
+
+  const connectInstagram = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/instagram/auth-url`);
+      const data = await response.json();
+      window.open(data.authUrl, '_blank');
+      alert('After connecting Instagram, please update your .env file with the credentials and restart the server.');
+    } catch (error) {
+      console.error('Error connecting to Instagram:', error);
+      alert('Failed to get Instagram connection URL');
+    }
+  };
+
+  const publishToInstagram = async () => {
+    if (!generatedPost || !imagePreview) {
+      alert('Please generate a post first');
+      return;
+    }
+
+    if (!instagramAccount || !instagramAccount.connected) {
+      alert('Please connect your Instagram account first');
+      return;
+    }
+
+    const confirmed = confirm('Are you sure you want to publish this post to Instagram?');
+    if (!confirmed) return;
+
+    setPublishing(true);
+
+    try {
+      // Combine caption, hashtags, and CTA
+      const fullCaption = `${generatedPost.caption}\n\n${generatedPost.hashtags.join(' ')}\n\n${generatedPost.cta}`;
+
+      const response = await fetch(`${API_BASE}/instagram/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          imageUrl: imagePreview,
+          caption: fullCaption
+        })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        alert('Successfully published to Instagram!');
+      } else {
+        alert('Failed to publish: ' + result.error);
+      }
+    } catch (error) {
+      console.error('Error publishing to Instagram:', error);
+      alert('Error publishing to Instagram. Please try again.');
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -142,6 +213,21 @@ ${generatedPost.cta}`;
             </div>
             
             <div className="flex items-center gap-3">
+              {instagramAccount && instagramAccount.connected ? (
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-purple-100 to-pink-100 rounded-lg">
+                  <Instagram className="h-4 w-4 text-purple-600" />
+                  <span className="text-sm font-medium text-purple-700">@{instagramAccount.username}</span>
+                </div>
+              ) : (
+                <button
+                  onClick={connectInstagram}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all text-sm font-medium"
+                >
+                  <Instagram className="h-4 w-4" />
+                  Connect Instagram
+                  <ExternalLink className="h-3 w-3" />
+                </button>
+              )}
               <button
                 onClick={() => setShowSettings(!showSettings)}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -384,22 +470,43 @@ ${generatedPost.cta}`;
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold text-gray-800">Generated Post</h2>
                 {generatedPost && (
-                  <button
-                    onClick={copyToClipboard}
-                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-4 w-4 text-green-600" />
-                        <span className="text-sm text-green-600 font-medium">Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4" />
-                        <span className="text-sm font-medium">Copy All</span>
-                      </>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={copyToClipboard}
+                      className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="h-4 w-4 text-green-600" />
+                          <span className="text-sm text-green-600 font-medium">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4" />
+                          <span className="text-sm font-medium">Copy All</span>
+                        </>
+                      )}
+                    </button>
+                    {instagramAccount && instagramAccount.connected && (
+                      <button
+                        onClick={publishToInstagram}
+                        disabled={publishing}
+                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                      >
+                        {publishing ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            <span className="text-sm font-medium">Publishing...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Instagram className="h-4 w-4" />
+                            <span className="text-sm font-medium">Publish</span>
+                          </>
+                        )}
+                      </button>
                     )}
-                  </button>
+                  </div>
                 )}
               </div>
 
