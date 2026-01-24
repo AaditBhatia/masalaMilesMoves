@@ -38,6 +38,8 @@ The app is now live on Vercel! Visit the URL above to start generating Instagram
 - 📊 **Dashboard:** https://vercel.com/aadits-projects-37caa89b/masala-miles-moves
 - 📖 **Deployment Guide:** [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md)
 - ✅ **Deployment Success:** [DEPLOYMENT_SUCCESS.md](./DEPLOYMENT_SUCCESS.md)
+- 🧪 **Integration Tests:** [INTEGRATION_TESTS.md](./INTEGRATION_TESTS.md)
+- 🚀 **Quick Test Guide:** [QUICKSTART_TESTS.md](./QUICKSTART_TESTS.md)
 
 ## Prerequisites
 
@@ -256,7 +258,55 @@ npm run build
 - [ ] Scheduling functionality
 - [ ] Image editing/filters
 - [x] Deploy to Vercel
+- [x] Add comprehensive integration tests
 - [ ] Add persistent database storage
+
+## 🧪 Testing
+
+### Integration Tests
+
+This project includes comprehensive integration tests that validate all API endpoints and AI provider integrations.
+
+**Quick Start:**
+
+```bash
+# Run tests locally
+cd backend
+npm install
+npm run test:integration
+
+# Run tests in Daytona container
+cd ..  # Back to Daytons directory
+npm run integration-tests
+```
+
+**What's Tested:**
+- ✅ API endpoints (health, persona, generate)
+- ✅ AI provider integrations (Anthropic, OpenAI)
+- ✅ File uploads and multipart/form-data handling
+- ✅ Error handling and validation
+- ✅ Full user workflows
+
+**Documentation:**
+- 📖 **Full Guide:** [INTEGRATION_TESTS.md](./INTEGRATION_TESTS.md)
+- 🚀 **Quick Start:** [QUICKSTART_TESTS.md](./QUICKSTART_TESTS.md)
+- 🏗️ **Architecture:** [TEST_ARCHITECTURE.md](./TEST_ARCHITECTURE.md)
+
+**Test Commands:**
+
+```bash
+# Run all integration tests
+npm run test:integration
+
+# Run with watch mode
+npm run test:integration:watch
+
+# Run with coverage report
+npm run test:integration:coverage
+
+# Run all tests (unit + integration)
+npm run test:all
+```
 
 ## License
 
@@ -269,5 +319,7 @@ If you encounter any issues or have questions, please check:
 2. That both backend and frontend are running (local) or check Vercel logs (production)
 3. Browser console for error messages
 4. Backend terminal for server logs (local) or Vercel dashboard (production)
+5. **For testing issues:** See [INTEGRATION_TESTS.md](./INTEGRATION_TESTS.md) troubleshooting section
 
 **Need help with deployment?** See [DEPLOYMENT_SUCCESS.md](./DEPLOYMENT_SUCCESS.md)
+**Need help with testing?** See [QUICKSTART_TESTS.md](./QUICKSTART_TESTS.md)
