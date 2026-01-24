@@ -2,6 +2,12 @@
 
 A full-stack web application that uses AI to automatically generate Instagram captions, hashtags, and calls-to-action based on your uploaded images and content persona.
 
+## 🚀 Live Deployment
+
+**Production URL:** https://masala-miles-moves.vercel.app
+
+The app is now live on Vercel! Visit the URL above to start generating Instagram posts.
+
 ## Features
 
 - 📸 Image upload with preview
@@ -20,8 +26,18 @@ A full-stack web application that uses AI to automatically generate Instagram ca
 
 **Backend:**
 - Node.js with Express
-- File-based storage (JSON)
+- Serverless functions (Vercel)
 - Support for Anthropic and OpenAI APIs
+
+**Deployment:**
+- Vercel (Frontend + Serverless API)
+
+## Quick Links
+
+- 🌐 **Live App:** https://masala-miles-moves.vercel.app
+- 📊 **Dashboard:** https://vercel.com/aadits-projects-37caa89b/masala-miles-moves
+- 📖 **Deployment Guide:** [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md)
+- ✅ **Deployment Success:** [DEPLOYMENT_SUCCESS.md](./DEPLOYMENT_SUCCESS.md)
 
 ## Prerequisites
 
@@ -31,7 +47,7 @@ A full-stack web application that uses AI to automatically generate Instagram ca
   - Anthropic (https://console.anthropic.com)
   - OpenAI (https://platform.openai.com)
 
-## Installation
+## Local Development
 
 ### 1. Clone or download this project
 
@@ -74,7 +90,7 @@ cd ../frontend
 npm install
 ```
 
-## Running the Application
+## Running the Application Locally
 
 ### Option 1: Run Both Services Manually
 
@@ -105,7 +121,7 @@ start.bat
 
 ## Usage
 
-1. **Open the app** - Navigate to `http://localhost:3000` in your browser
+1. **Open the app** - Navigate to `http://localhost:3000` (local) or https://masala-miles-moves.vercel.app (production)
 
 2. **Define your persona** (first time):
    - Describe your content style, audience, and themes
@@ -134,23 +150,30 @@ Click the settings icon (⚙️) to:
 
 ```
 instagram-generator/
+├── api/                   # Serverless functions (Vercel)
+│   ├── index.js          # Main API handler
+│   └── package.json      # API dependencies
 ├── backend/
-│   ├── server.js          # Express server
-│   ├── package.json       # Backend dependencies
-│   ├── .env.example       # Environment variables template
-│   └── data/              # Storage for persona (auto-created)
+│   ├── server.js         # Express server (for local dev)
+│   ├── package.json      # Backend dependencies
+│   ├── .env.example      # Environment variables template
+│   └── data/             # Storage for persona (auto-created, local only)
 │       └── persona.json
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx        # Main React component
-│   │   ├── main.jsx       # React entry point
-│   │   └── index.css      # Tailwind styles
-│   ├── index.html         # HTML template
-│   ├── package.json       # Frontend dependencies
-│   ├── vite.config.js     # Vite configuration
+│   │   ├── App.jsx       # Main React component
+│   │   ├── main.jsx      # React entry point
+│   │   └── index.css     # Tailwind styles
+│   ├── index.html        # HTML template
+│   ├── package.json      # Frontend dependencies
+│   ├── vite.config.js    # Vite configuration
 │   ├── tailwind.config.js # Tailwind configuration
-│   └── postcss.config.js  # PostCSS configuration
-└── README.md
+│   └── postcss.config.js # PostCSS configuration
+├── vercel.json           # Vercel deployment configuration
+├── .vercelignore         # Files to ignore in deployment
+├── DEPLOYMENT_SUCCESS.md # Deployment details and info
+├── VERCEL_DEPLOYMENT.md  # Deployment guide
+└── README.md             # This file
 ```
 
 ## API Endpoints
@@ -162,26 +185,41 @@ instagram-generator/
 - `POST /api/persona` - Save persona
 - `POST /api/generate` - Generate Instagram post
 
+## Deployment
+
+The application is deployed on Vercel. For deployment instructions and managing the deployment:
+
+- See [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md) for full deployment guide
+- See [DEPLOYMENT_SUCCESS.md](./DEPLOYMENT_SUCCESS.md) for current deployment status
+
+### Quick Redeploy
+
+```bash
+cd masalaMilesMoves
+vercel --prod
+```
+
 ## Troubleshooting
 
-### Backend won't start
+### Backend won't start (Local)
 - Make sure you have a `.env` file with valid API keys
 - Check that port 3001 is not in use
 - Run `npm install` in the backend directory
 
-### Frontend won't start
+### Frontend won't start (Local)
 - Check that port 3000 is not in use
 - Run `npm install` in the frontend directory
 - Make sure the backend is running
 
-### API errors
-- Verify your API key is correct in `.env`
+### API errors (Production)
+- Verify your API key is set in Vercel dashboard
 - Check your API quota/credits
-- Look at the browser console and server logs for details
+- Check function logs: `vercel logs`
 
-### Persona not saving
-- Check backend logs for errors
-- Ensure the `backend/data` directory has write permissions
+### Persona not persisting (Production)
+- Note: Production uses in-memory storage
+- Persona resets when serverless function goes cold
+- See [DEPLOYMENT_SUCCESS.md](./DEPLOYMENT_SUCCESS.md) for database options
 
 ## Development
 
@@ -217,6 +255,8 @@ npm run build
 - [ ] Template library
 - [ ] Scheduling functionality
 - [ ] Image editing/filters
+- [x] Deploy to Vercel
+- [ ] Add persistent database storage
 
 ## License
 
@@ -226,6 +266,8 @@ MIT
 
 If you encounter any issues or have questions, please check:
 1. That your API keys are valid
-2. That both backend and frontend are running
+2. That both backend and frontend are running (local) or check Vercel logs (production)
 3. Browser console for error messages
-4. Backend terminal for server logs
+4. Backend terminal for server logs (local) or Vercel dashboard (production)
+
+**Need help with deployment?** See [DEPLOYMENT_SUCCESS.md](./DEPLOYMENT_SUCCESS.md)
